@@ -74,7 +74,7 @@ that the deployment environment supports:
 | Assets | Propshaft and Dart Sass when Sass is needed |
 | Tests | RSpec and FactoryBot for new apps; preserve a healthy established Minitest suite |
 | Browser tests | Capybara/Selenium with headless Firefox and axe-core checks |
-| Code style | `rubocop-rails-omakase`, unmodified and with no project-specific cop configuration |
+| Code style | `rubocop-rails-omakase`, with no project-specific cop configuration beyond the size limits below |
 | CI | GitHub Actions or CircleCI, mirrored by one local command |
 | Deployment | A `Procfile`-based PaaS such as Dokku or Heroku; the app names its actual target |
 | Jobs | Active Job with Sidekiq only when asynchronous work is real |
@@ -95,6 +95,18 @@ house style. Apart from the inheritance stub RuboCop needs to load
 `.rubocop_todo.yml` exclusions, or gradual-rollout overrides by default. Fix the
 code instead. A rare exception must document the concrete incompatibility and
 should be removed when that incompatibility ends.
+
+Class and method size is the standing exception, because Omakase has no opinion
+on it and a class that gains a few lines in every pull request never looks wrong
+in any one of them. Enable `Metrics/ClassLength` and `Metrics/ModuleLength` at
+150 lines and `Metrics/MethodLength` at 20, and exempt `db/migrate` from the
+method limit, since a long migration cannot be usefully split.
+
+Code that is already over a limit when the limits arrive may be exempted in a
+generated `.rubocop_todo.yml` that holds only these three cops, so that splitting
+it is not mixed into the pull request that adds them. The list only shrinks: do
+not add to it, regenerate it, or raise a limit. RuboCop stops measuring an
+exempted file, so its growth is a review finding.
 
 Run the Omakase linter in the shared local CI command and hosted CI. Introduce it
 in a focused pull request so existing violations are reviewed as code changes,
@@ -1069,6 +1081,12 @@ the final diff against the target branch, repository instructions, and stated
 acceptance criteria. Give the reviewer the final code and requirements without
 the implementing agent's reasoning. Resolve or explicitly disposition material
 findings, then rerun the relevant checks after any fix.
+
+Keep what a reviewer must check and CI cannot in a `REVIEW.md` at the repository
+root: first whether each added rule or helper already exists in the application,
+Rails, or an installed gem, then whether a file exempt from the size limits grew.
+Similar rules are often worded differently in each place, so a reviewer searches
+for the concept rather than relying on a structural duplication linter.
 
 Trivial automated dependency updates limited to manifest and lockfile versions
 may rely on normal dependency review and passing CI. Require the independent
